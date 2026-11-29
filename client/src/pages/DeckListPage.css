@@ -76,37 +76,69 @@
   box-shadow: 0 6px 16px rgba(120, 70, 40, 0.08);
 }
 
+.deck-row {
+  position: relative;
+  border-left: 6px solid var(--color-button);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.deck-row:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(120, 70, 40, 0.14);
+}
+
 .deck-name {
   font-family: var(--font-headline);
   font-size: 22px;
   color: var(--color-text);
+  text-decoration: none;
 }
 
-.deck-actions {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
-
-.deck-actions a {
-  color: var(--color-button);
-  font-weight: bold;
+.deck-name::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
 }
 
 .deck-list-page .delete-button {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   background: transparent;
-  color: var(--color-danger);
-  border: 1px solid var(--color-danger);
-  padding: 8px 16px;
+  border: none;
+  border-radius: 50%;
+  color: var(--color-text-soft);
 }
 
 .deck-list-page .delete-button:hover {
-  background: var(--color-danger);
-  color: #fff;
+  background: var(--color-panel);
+  color: var(--color-danger);
 }
 
 .no-decks {
   margin-top: 32px;
-  font-size: 18px;
+  padding: 40px 24px;
+  text-align: center;
+  background: var(--color-card);
+  border: 2px dashed var(--color-border);
+  border-radius: 16px;
+}
+
+.no-decks h2 {
+  margin: 0 0 8px;
+  font-family: var(--font-headline);
+  font-size: 24px;
+  color: var(--color-text);
+}
+
+.no-decks p {
+  margin: 0;
+  font-size: 16px;
   color: var(--color-text-soft);
 }

@@ -8,8 +8,8 @@ The server runs on a free Render plan, so the first request after a period of no
 
 ## What you can do
 
-- Sign up and log in with an email and password
-- Create, open and delete decks
+- Sign up and log in with an email and password (the password needs at least 8 characters with a capital letter, a lowercase letter, a number and a symbol)
+- Create, open, rename and delete decks (click a deck to open it; only the owner of a deck can rename or delete it)
 - Paste up to 1000 words of notes and generate 8 to 10 flashcards with AI
 - Edit the questions and answers, then save the deck
 - Study a saved deck in review mode: click a card to flip it, and move with Previous and Next
@@ -71,7 +71,7 @@ The website only needs one setting, `VITE_API_URL`, which is the address of the 
 
 - The server asks Gemini first. If Gemini fails (busy, slow, or an error), it asks Groq instead.
 - The server checks the AI reply before using it. If any card is incomplete, the whole reply is rejected.
-- The page shows a clear message with a Retry button for three cases: the AI is slow or the internet fails, the AI sends back a reply that cannot be read, and the free AI limit is reached.
+- The page shows a clear message, and the main button changes to "Try again", for three cases: the AI is slow or the internet fails, the AI sends back a reply that cannot be read, and the free AI limit is reached.
 
 ## Saving a deck
 

@@ -4,6 +4,19 @@ const jwt = require('jsonwebtoken');
 const { pool } = require('./db');
 
 const router = express.Router();
+function checkPassword(password) {
+  if (password.length < 8) {
+    return 'Password must be at least 8 characters.';
+  }
+  const hasCapital = /[A-Z]/.test(password);
+  const hasLower = /[a-z]/.test(password);
+  const hasNumber = /[0-9]/.test(password);
+  const hasSymbol = /[^A-Za-z0-9]/.test(password);
+  if (!hasCapital || !hasLower || !hasNumber || !hasSymbol) {
+    return 'Password needs a capital letter, a lowercase letter, a number and a symbol.';
+  }
+  return '';
+}
 
 router.post('/signup', async (req, res) => {
   const { email, password } = req.body;
@@ -17,8 +30,9 @@ router.post('/signup', async (req, res) => {
   if (!cleanEmail.includes('@')) {
     return res.status(400).json({ error: 'Please enter a valid email.' });
   }
-  if (password.length < 8) {
-    return res.status(400).json({ error: 'Password must be at least 8 characters.' });
+  const passwordProblem = checkPassword(password);
+  if (passwordProblem) {
+    return res.status(400).json({ error: passwordProblem });
   }
 
   try {

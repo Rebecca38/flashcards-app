@@ -173,3 +173,91 @@
 .deck-page .save-bar p {
   margin: 0;
 }
+
+.deck-page .title-button {
+  background: none;
+  border: none;
+  padding: 0;
+  height: auto;
+  min-height: 0;
+  border-radius: 8px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.deck-page .title-button:hover {
+  background: none;
+  color: var(--color-button);
+}
+
+.deck-page .pencil-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 50%;
+  color: var(--color-label);
+  cursor: pointer;
+}
+
+.deck-page .pencil-button:hover {
+  background: var(--color-panel);
+  color: var(--color-button-hover);
+}
+
+.deck-page .rename-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.deck-page .rename-input {
+  width: min(320px, 60vw);
+  padding: 4px 12px;
+  background: var(--color-card);
+  border: 1px solid var(--color-input-border);
+  border-radius: 10px;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 30px;
+}
+
+.deck-page .rename-save,
+.deck-page .rename-cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.deck-page .rename-save {
+  background: var(--color-button);
+  border: 1px solid var(--color-button);
+  color: #fff;
+}
+
+.deck-page .rename-save:hover {
+  background: var(--color-button-hover);
+}
+
+.deck-page .rename-cancel {
+  background: none;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-soft);
+}
+
+.deck-page .rename-cancel:hover {
+  background: var(--color-panel);
+}

@@ -45,7 +45,12 @@ function SignupPage() {
           </div>
           <div className="auth-field">
             <label htmlFor="signup-password">Password</label>
-            <input id="signup-password" type="password" placeholder="At least 8 characters" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <input id="signup-password" type="password" placeholder="Create a password" aria-describedby="password-rule" value={password} onChange={(e) => setPassword(e.target.value)} />
+            {!error && (
+              <p className="auth-hint" id="password-rule">
+                At least 8 characters, with a capital letter, a lowercase letter, a number and a symbol.
+              </p>
+            )}
           </div>
           {error && <p className="auth-error">{error}</p>}
           <button type="submit" className="auth-button">Sign up</button>

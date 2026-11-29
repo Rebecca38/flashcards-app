@@ -1,6 +1,6 @@
 import './PageHeader.css';
 
-function PageHeader({ eyebrow, title, subtitle, badge, actions }) {
+function PageHeader({ eyebrow, title, subtitle, badge, afterBadge, actions }) {
   return (
     <header className="page-header">
       <div className="page-header-text">
@@ -8,6 +8,7 @@ function PageHeader({ eyebrow, title, subtitle, badge, actions }) {
         <div className="page-title-row">
           <h1 className="page-title">{title}</h1>
           {badge && <span className="page-badge">{badge}</span>}
+          {afterBadge}
         </div>
         {subtitle && <p className="page-subtitle">{subtitle}</p>}
       </div>

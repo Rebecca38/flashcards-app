@@ -69,7 +69,7 @@ function HomePage() {
         <div className="home-step">
           <div className="home-step-number">2</div>
           <h3>Generate cards</h3>
-          <p>The AI writes the questions and answers.</p>
+          <p>Your notes become questions and answers.</p>
         </div>
         <div className="home-step">
           <div className="home-step-number">3</div>

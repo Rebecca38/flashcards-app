@@ -38,6 +38,11 @@ function DeckListPage() {
   }
 
   async function handleDeleteDeck(deckId) {
+    const deck = decks.find((d) => d.id === deckId);
+    const confirmed = window.confirm(`Are you sure you want to delete the "${deck.name}" deck? This action cannot be undone.`);
+    if (!confirmed) {
+      return;
+    }
     setError('');
     try {
       await callServer(`/decks/${deckId}`, 'DELETE');
@@ -70,24 +75,31 @@ function DeckListPage() {
       </form>
       {error && <p className="deck-list-error">{error}</p>}
       {!isLoading && !error && decks.length === 0 && (
-        <p className="no-decks">
-          You have no decks yet. Type a name above and click Add deck to start.
-        </p>
+        <div className="no-decks">
+          <h2>No decks yet</h2>
+          <p>Add your first deck above to start studying.</p>
+        </div>
       )}
       <ul className="deck-list">
         {decks.map((deck) => (
           <li className="deck-row" key={deck.id}>
-            <span className="deck-name">{deck.name}</span>
-            <div className="deck-actions">
-              <Link to={`/decks/${deck.id}`}>Open</Link>
-              <button
-                type="button"
-                className="delete-button"
-                onClick={() => handleDeleteDeck(deck.id)}
-              >
-                Delete
-              </button>
-            </div>
+            <Link className="deck-name" to={`/decks/${deck.id}`}>
+              {deck.name}
+            </Link>
+            <button
+              type="button"
+              className="delete-button"
+              aria-label={`Delete ${deck.name}`}
+              title="Delete deck"
+              onClick={() => handleDeleteDeck(deck.id)}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 6h18" />
+                <path d="M8 6V4h8v2" />
+                <path d="M19 6l-1 14H6L5 6" />
+                <path d="M10 11v6M14 11v6" />
+              </svg>
+            </button>
           </li>
         ))}
       </ul>

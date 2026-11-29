@@ -39,6 +39,37 @@ router.post('/decks', requireAuth, async (req, res) => {
   }
 });
 
+router.patch('/decks/:id', requireAuth, async (req, res) => {
+  const deckId = Number(req.params.id);
+
+  if (!Number.isInteger(deckId)) {
+    return res.status(400).json({ error: 'That deck id is not valid.' });
+  }
+
+  const name = req.body && typeof req.body.name === 'string' ? req.body.name.trim() : '';
+
+  if (!name) {
+    return res.status(400).json({ error: 'Please give your deck a name.' });
+  }
+  if (name.length > 100) {
+    return res.status(400).json({ error: 'Deck name must be 100 characters or less.' });
+  }
+
+  try {
+    const result = await pool.query(
+      'UPDATE decks SET name = $1 WHERE id = $2 AND user_id = $3 RETURNING id, name',
+      [name, deckId, req.userId]
+    );
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: 'Deck not found.' });
+    }
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ error: 'Something went wrong. Please try again.' });
+  }
+});
+
 router.delete('/decks/:id', requireAuth, async (req, res) => {
   const deckId = Number(req.params.id);
 
@@ -106,7 +137,7 @@ router.post('/decks/:id/cards', requireAuth, async (req, res) => {
     const answer = card && typeof card.answer === 'string' ? card.answer.trim() : '';
     if (!question || !answer) {
       return res.status(400).json({ error: 'Every card needs a question and an answer.' });
-      
+
     }
     cleanCards.push({ question, answer });
   }
@@ -129,7 +160,7 @@ router.post('/decks/:id/cards', requireAuth, async (req, res) => {
           'INSERT INTO cards (deck_id, question, answer) VALUES ($1, $2, $3)',
           [deckId, card.question, card.answer]
         );
-        
+
       }
       await client.query('COMMIT');
     } catch (err) {
