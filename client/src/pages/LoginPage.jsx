@@ -1,15 +1,18 @@
 import './AuthPages.css';
 import { Link, useNavigate } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { callServer, saveToken } from '../serverApi.js';
 
 function LoginPage() {
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [error, setError] = useState('');
-    const navigate = useNavigate();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState(sessionStorage.getItem('learneasy_notice') || '');
+  useEffect(() => {
+    sessionStorage.removeItem('learneasy_notice');
+  }, []);
+  const navigate = useNavigate();
 
-    async function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     setError('');
     try {
@@ -31,7 +34,7 @@ function LoginPage() {
       </div>
 
       <div className="auth-form-area">
-          <form className="auth-form" onSubmit={handleSubmit}>
+        <form className="auth-form" onSubmit={handleSubmit}>
           <h2 className="auth-title">Welcome back</h2>
           <div className="auth-field">
             <label htmlFor="login-email">Email</label>
@@ -43,12 +46,12 @@ function LoginPage() {
           </div>
           {error && <p className="auth-error">{error}</p>}
           <button type="submit" className="auth-button">Log in</button>
-            <p className="auth-switch">
+          <p className="auth-switch">
             New to LearnEasy? <Link to="/signup">Sign up</Link>
           </p>
         </form>
       </div>
-      
+
     </div>
   );
 }

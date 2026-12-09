@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { callServer } from '../serverApi.js';
 import { Link } from 'react-router-dom';
@@ -6,6 +6,7 @@ import './DeckPage.css';
 import PageHeader from './PageHeader.jsx';
 
 const MAX_WORDS = 1000;
+const MAX_CARDS = 50;
 
 function DeckPage() {
   const { deckId } = useParams();
@@ -16,10 +17,10 @@ function DeckPage() {
   const [cards, setCards] = useState([]);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generateError, setGenerateError] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState('');
-  const [saveFailed, setSaveFailed] = useState(false);
   const [savedCount, setSavedCount] = useState(0);
+  const [hasUnsavedEdit, setHasUnsavedEdit] = useState(false);
+  const saveQueue = useRef(Promise.resolve());
   const [isEditingName, setIsEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const [isRenaming, setIsRenaming] = useState(false);
@@ -54,7 +55,13 @@ function DeckPage() {
     setIsGenerating(true);
     try {
       const result = await callServer('/generate', 'POST', { notes });
-      setCards(result.cards);
+      const allCards = [...cards, ...result.cards];
+      if (allCards.length > MAX_CARDS) {
+        setGenerateError(`A deck can have up to ${MAX_CARDS} cards. Delete some cards first.`);
+        return;
+      }
+      setCards(allCards);
+      saveCards(allCards);
     } catch (problem) {
       setGenerateError(problem.message);
       setGenerateFailed(true);
@@ -64,6 +71,7 @@ function DeckPage() {
   }
 
   function handleCardChange(index, field, newValue) {
+    setHasUnsavedEdit(true);
     setCards(
       cards.map((card, cardIndex) => {
         if (cardIndex === index) {
@@ -74,21 +82,51 @@ function DeckPage() {
     );
   }
 
-  async function handleSave() {
-    setIsSaving(true);
-    setSaveMessage('');
-    setSaveFailed(false);
-    try {
-      await callServer(`/decks/${deckId}/cards`, 'POST', { cards });
-      setSaveMessage('Deck saved.');
-      setSavedCount(cards.length);
-    } catch (problem) {
-      console.error(problem.message);
-      setSaveMessage('Could not save your deck. Please try again.');
-      setSaveFailed(true);
-    } finally {
-      setIsSaving(false);
+  function handleDeleteCard(index) {
+    const remainingCards = cards.filter((card, cardIndex) => cardIndex !== index);
+    setHasUnsavedEdit(false);
+    setCards(remainingCards);
+    saveCards(remainingCards);
+  }
+
+  function handleAddCard() {
+    if (cards.length >= MAX_CARDS) {
+      return;
     }
+    setCards([...cards, { question: '', answer: '' }]);
+  }
+
+  function handleInsertCard(index) {
+    if (cards.length >= MAX_CARDS) {
+      return;
+    }
+    const newCards = [...cards];
+    newCards.splice(index + 1, 0, { question: '', answer: '' });
+    setCards(newCards);
+  }
+
+  function handleCardBlur() {
+    if (!hasUnsavedEdit) return;
+    setHasUnsavedEdit(false);
+    saveCards(cards);
+  }
+
+
+  function saveCards(cardList) {
+    const completeCards = cardList.filter(
+      (card) => card.question.trim() !== '' && card.answer.trim() !== ''
+    );
+    setSaveMessage('Saving...');
+    saveQueue.current = saveQueue.current.then(async () => {
+      try {
+        await callServer(`/decks/${deckId}/cards`, 'POST', { cards: completeCards });
+        setSavedCount(completeCards.length);
+        setSaveMessage('All changes saved.');
+      } catch (problem) {
+        console.error(problem.message);
+        setSaveMessage('Could not save your changes. Please try again.');
+      }
+    });
   }
 
   function startEditingName() {
@@ -138,14 +176,14 @@ function DeckPage() {
   }
 
   if (!deck) {
-    return <p>Loading...</p>;
+    return null;
   }
 
   return (
     <div className="deck-page">
       <PageHeader
-        eyebrow="Deck"
-        title={
+        title="Make flashcards"
+        name={
           isEditingName ? (
             <span className="rename-form">
               <input
@@ -187,8 +225,7 @@ function DeckPage() {
           )
         }
         subtitle={nameMessage}
-        badge={`${cards.length} ${cards.length === 1 ? 'card' : 'cards'}`}
-        afterBadge={
+        afterName={
           !isEditingName && (
             <button
               type="button"
@@ -197,8 +234,8 @@ function DeckPage() {
               onClick={startEditingName}
             >
               <svg
-                width="18"
-                height="18"
+                width="15"
+                height="15"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -213,16 +250,15 @@ function DeckPage() {
             </button>
           )
         }
-        actions={
-          savedCount > 0 && (
-            <Link to={`/decks/${deckId}/review`} className="start-review-button">
-              Start review
-            </Link>
-          )
-        }
+
       />
 
-      <label htmlFor="notes-box">Paste your notes</label>
+      <div className="notes-heading-row">
+        <label htmlFor="notes-box">Paste your notes</label>
+        <button type="button" onClick={handleGenerate} disabled={isGenerating}>
+          {isGenerating ? 'Generating...' : generateFailed ? 'Try again' : 'Generate cards'}
+        </button>
+      </div>
       <textarea
         id="notes-box"
         rows="10"
@@ -235,45 +271,105 @@ function DeckPage() {
         {wordCount} / {MAX_WORDS} words
       </p>
 
-      <button type="button" onClick={handleGenerate} disabled={isGenerating}>
-        {isGenerating ? 'Generating...' : generateFailed ? 'Try again' : 'Generate cards'}
-      </button>
-
       {generateError && <p>{generateError}</p>}
 
-      {cards.length > 0 && (
+      {(
         <div>
-          <h2>Cards</h2>
+          <div className="cards-heading-row">
+            <h2>Cards</h2>
+            <span className="page-badge">
+              {cards.length} {cards.length === 1 ? 'card' : 'cards'}
+            </span>
+            {savedCount > 0 ? (
+              <Link to={`/decks/${deckId}/review`} className="start-review-button">
+                Start studying
+              </Link>
+            ) : (
+              <span className="start-review-button start-review-disabled">
+                Start studying
+              </span>
+            )}
+          </div>
           {cards.map((card, index) => (
-            <div className="card-box" key={index}>
-              <span className="card-number">{index + 1}</span>
-              <div className="card-fields">
-                <div className="card-field">
-                  <textarea
-                    rows="3"
-                    aria-label="Question"
-                    value={card.question}
-                    onChange={(event) => handleCardChange(index, 'question', event.target.value)}
-                  />
-                  <span className="card-field-label">Question</span>
+            <div className="card-item" key={index}>
+              <div className="card-box">
+                <span className="card-number">{index + 1}</span>
+                <button
+                  type="button"
+                  className="delete-card-button"
+                  aria-label={`Delete card ${index + 1}`}
+                  onClick={() => handleDeleteCard(index)}
+                >
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 6h18" />
+                    <path d="M8 6V4h8v2" />
+                    <path d="M19 6l-1 14H6L5 6" />
+                    <path d="M10 11v6" />
+                    <path d="M14 11v6" />
+                  </svg>
+                </button>
+                <div className="card-fields">
+                  <div className="card-field">
+                    <textarea
+                      rows="3"
+                      aria-label="Question"
+                      placeholder="Type the question"
+                      value={card.question}
+                      onChange={(event) => handleCardChange(index, 'question', event.target.value)}
+                      onBlur={handleCardBlur}
+                    />
+                    <span className="card-field-label">Question</span>
+                  </div>
+                  <div className="card-field">
+                    <textarea
+                      rows="3"
+                      aria-label="Answer"
+                      placeholder="Type the answer"
+                      value={card.answer}
+                      onChange={(event) => handleCardChange(index, 'answer', event.target.value)}
+                      onBlur={handleCardBlur}
+                    />
+                    <span className="card-field-label">Answer</span>
+                  </div>
                 </div>
-                <div className="card-field">
-                  <textarea
-                    rows="3"
-                    aria-label="Answer"
-                    value={card.answer}
-                    onChange={(event) => handleCardChange(index, 'answer', event.target.value)}
-                  />
-                  <span className="card-field-label">Answer</span>
-                </div>
+
+                {(card.question.trim() === '') !== (card.answer.trim() === '') && (
+                  <p className="card-hint">Fill in both sides to save this card.</p>
+                )}
               </div>
+
+              {index < cards.length - 1 && (
+                <button
+                  type="button"
+                  className="insert-card-button"
+                  aria-label={`Add a card after card ${index + 1}`}
+                  onClick={() => handleInsertCard(index)}
+                >
+                  +
+                </button>
+              )}
             </div>
           ))}
-          <div className="save-bar">
-            <button type="button" onClick={handleSave} disabled={isSaving}>
-              {isSaving ? 'Saving...' : saveFailed ? 'Try again' : 'Save deck'}
+          <div className="add-card-bar">
+            <button
+              type="button"
+              className="add-card-button"
+              onClick={handleAddCard}
+              disabled={cards.length >= MAX_CARDS}
+            >
+              + Add a card
             </button>
-            {saveMessage && <p>{saveMessage}</p>}
+            {saveMessage && <p className="save-status">{saveMessage}</p>}
           </div>
         </div>
       )}

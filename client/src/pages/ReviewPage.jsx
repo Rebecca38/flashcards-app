@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { callServer } from '../serverApi.js';
 import './ReviewPage.css';
 import PageHeader from './PageHeader.jsx';
@@ -12,6 +12,9 @@ function ReviewPage() {
     const [showAnswer, setShowAnswer] = useState(false);
     const [isFinished, setIsFinished] = useState(false);
     const [error, setError] = useState('');
+    const [isEditing, setIsEditing] = useState(false);
+    const [editMessage, setEditMessage] = useState('');
+    const [isSaving, setIsSaving] = useState(false);
 
     useEffect(() => {
         async function loadDeck() {
@@ -46,18 +49,55 @@ function ReviewPage() {
         setShowAnswer(false);
     }
 
+    function startEditing(event) {
+        event.stopPropagation();
+        setEditMessage('');
+        setIsEditing(true);
+    }
+
+    function handleCardChange(field, newValue) {
+        setCards(
+            cards.map((card, index) => {
+                if (index === currentIndex) {
+                    return { ...card, [field]: newValue };
+                }
+                return card;
+            })
+        );
+    }
+
+    async function finishEditing() {
+        const card = cards[currentIndex];
+
+        if (card.question.trim() === '' || card.answer.trim() === '') {
+            setEditMessage('Fill in both sides to save this card.');
+            return;
+        }
+
+        setIsSaving(true);
+        try {
+            await callServer(`/decks/${deckId}/cards`, 'POST', { cards });
+            setIsEditing(false);
+        } catch (problem) {
+            console.error(problem.message);
+            setEditMessage('Could not save your changes. Please try again.');
+        } finally {
+            setIsSaving(false);
+        }
+    }
+
     if (error) {
         return <p>{error}</p>;
     }
 
     if (!deck) {
-        return <p>Loading...</p>;
+        return null;
     }
 
     if (cards.length === 0) {
         return (
             <div className="review-page">
-                <PageHeader eyebrow="Review" title={deck.name} />
+                <PageHeader title="Review cards" name={deck.name} />
                 <p>This deck has no cards yet. Go back and generate some first.</p>
             </div>
         );
@@ -66,11 +106,69 @@ function ReviewPage() {
     if (isFinished) {
         return (
             <div className="review-page">
-                <PageHeader eyebrow="Review" title={deck.name} />
-                <p>You finished this deck. You went through {cards.length} cards.</p>
-                <button type="button" onClick={handleRestart}>
-                    Restart
-                </button>
+                <PageHeader title="Review cards" name={deck.name} />
+                <div className="review-finished">
+
+                    <div className="review-finished-check" aria-hidden="true">
+                        <svg
+                            width="32"
+                            height="32"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="3"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        >
+                            <path d="M5 12l5 5 9-10" />
+                        </svg>
+                    </div>
+                    <h2>You finished this deck</h2>
+
+                    <p>You went through {cards.length} {cards.length === 1 ? 'card' : 'cards'}.</p>
+                    <div className="review-finished-buttons">
+                        <button type="button" onClick={handleRestart}>
+                            Restart
+                        </button>
+                        <Link to={`/decks/${deckId}`} className="review-finished-link">
+                            Back to deck
+                        </Link>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    if (isEditing) {
+        const editingCard = cards[currentIndex];
+
+        return (
+            <div className="review-page">
+                <PageHeader title="Review cards" name={deck.name} />
+
+                <div className="review-edit-card">
+                    <label htmlFor="edit-question">Question</label>
+                    <textarea
+                        id="edit-question"
+                        rows="3"
+                        value={editingCard.question}
+                        onChange={(event) => handleCardChange('question', event.target.value)}
+                    />
+
+                    <label htmlFor="edit-answer">Answer</label>
+                    <textarea
+                        id="edit-answer"
+                        rows="3"
+                        value={editingCard.answer}
+                        onChange={(event) => handleCardChange('answer', event.target.value)}
+                    />
+
+                    {editMessage && <p className="review-edit-message">{editMessage}</p>}
+
+                    <button type="button" onClick={finishEditing} disabled={isSaving}>
+                        {isSaving ? 'Saving...' : 'Save'}
+                    </button>
+                </div>
             </div>
         );
     }
@@ -79,10 +177,7 @@ function ReviewPage() {
 
     return (
         <div className="review-page">
-            <PageHeader eyebrow="Review" title={deck.name} />
-            <p className="review-count">
-                Card {currentIndex + 1} / {cards.length}
-            </p>
+            <PageHeader title="Review cards" name={deck.name} />
 
             <div
                 className={showAnswer ? 'review-card is-flipped' : 'review-card'}
@@ -108,19 +203,74 @@ function ReviewPage() {
                         <p className="review-hint">Click the card to flip it back</p>
                     </div>
                 </div>
+                <button
+                    type="button"
+                    className="review-edit-button"
+                    aria-label="Edit this card"
+                    onClick={startEditing}
+                    onKeyDown={(event) => event.stopPropagation()}
+                >
+                    <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                    </svg>
+                </button>
             </div>
 
             <div className="review-buttons">
                 <button
                     type="button"
-                    className="secondary-button"
+                    className="secondary-button arrow-button"
                     onClick={handlePrevious}
                     disabled={currentIndex === 0}
+                    aria-label="Previous card"
                 >
-                    Previous
+                    <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="M19 12H5M12 5l-7 7 7 7" />
+                    </svg>
                 </button>
-                <button type="button" onClick={handleNext}>
-                    {currentIndex === cards.length - 1 ? 'Finish' : 'Next'}
+                <span className="review-count">
+                    {currentIndex + 1} / {cards.length}
+                </span>
+                <button
+                    type="button"
+                    className="arrow-button"
+                    onClick={handleNext}
+                    aria-label="Next card"
+                >
+                    <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="M5 12h14M12 5l7 7-7 7" />
+                    </svg>
                 </button>
             </div>
         </div>

@@ -10,9 +10,10 @@ The server runs on a free Render plan, so the first request after a period of no
 
 - Sign up and log in with an email and password (the password needs at least 8 characters with a capital letter, a lowercase letter, a number and a symbol)
 - Create, open, rename and delete decks (click a deck to open it; only the owner of a deck can rename or delete it)
-- Paste up to 1000 words of notes and generate 8 to 10 flashcards with AI
-- Edit the questions and answers, then save the deck
-- Study a saved deck in review mode: click a card to flip it, and move with Previous and Next
+- Paste up to 1000 words of notes and click "Generate cards" to add 8 to 10 flashcards with AI; each card covers one idea with a short answer
+- Edit the questions and answers, add a card, or delete a card with the trash icon; changes save by themselves (a deck can have up to 50 cards)
+- Click "Start studying" to review a deck: click a card to flip it, move with the arrows (the page shows where you are, like 1 / 10), and fix a card with the pencil while you study
+- See a finished page after the last card, with Restart and Back to deck
 - Use it on a laptop or a phone
 
 ## Tech used
@@ -73,9 +74,9 @@ The website only needs one setting, `VITE_API_URL`, which is the address of the 
 - The server checks the AI reply before using it. If any card is incomplete, the whole reply is rejected.
 - The page shows a clear message, and the main button changes to "Try again", for three cases: the AI is slow or the internet fails, the AI sends back a reply that cannot be read, and the free AI limit is reached.
 
-## Saving a deck
+## Saving cards
 
-Save deck stores all the cards of a deck in one step: either every card is saved or none. If a save fails, the old cards are kept, so no half-finished data is stored.
+Cards save by themselves when you generate, edit, add or delete a card. Each save stores all the cards of the deck in one step: either every card is saved or none. If a save fails, the old cards are kept, so no half-finished data is stored. A card with only a question or only an answer is not saved until both sides are filled in. A deck can have up to 50 cards.
 
 ## How to run the tests
 

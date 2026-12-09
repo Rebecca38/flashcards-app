@@ -56,7 +56,6 @@ function DeckListPage() {
   return (
     <div className="deck-list-page">
       <PageHeader
-        eyebrow="Your decks"
         title="Study decks"
         subtitle="Pick a deck to edit its cards or start a review."
       />

@@ -19,8 +19,8 @@
 .page-header .page-title {
   margin: 0;
   font-family: var(--font-headline);
-  font-size: 40px;
-  line-height: 1.1;
+  font-size: 28px;
+  line-height: 1.2;
   color: var(--color-text);
 }
 
@@ -30,11 +30,18 @@
   color: var(--color-text-soft);
 }
 
-.page-header .page-title-row {
+.page-header .page-name-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.page-header .page-name {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-text-soft);
 }
 
 .page-header .page-badge {

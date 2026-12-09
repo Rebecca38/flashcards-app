@@ -27,7 +27,8 @@ router.post('/signup', async (req, res) => {
 
   const cleanEmail = email.trim().toLowerCase();
 
-  if (!cleanEmail.includes('@')) {
+  const emailLooksValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail) && cleanEmail.length <= 254;
+  if (!emailLooksValid) {
     return res.status(400).json({ error: 'Please enter a valid email.' });
   }
   const passwordProblem = checkPassword(password);

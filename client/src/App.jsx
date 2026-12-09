@@ -7,6 +7,7 @@ import ReviewPage from './pages/ReviewPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import { getToken } from './serverApi.js';
 import NavBar from './pages/NavBar.jsx';
+import SlowLoadingNotice from './pages/SlowLoadingNotice.jsx';
 
 // Only logged-in people may see the deck pages.
 function RequireLogin({ children }) {
@@ -31,6 +32,8 @@ function GuestOnly({ children }) {
 
 function LearnEasy() {
   return (
+    <>
+    <SlowLoadingNotice />
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/signup" element={<GuestOnly><SignupPage /></GuestOnly>} />
@@ -39,6 +42,7 @@ function LearnEasy() {
       <Route path="/decks/:deckId" element={<RequireLogin><DeckPage /></RequireLogin>} />
       <Route path="/decks/:deckId/review" element={<RequireLogin><ReviewPage /></RequireLogin>} />
     </Routes>
+    </>
   );
 }
 

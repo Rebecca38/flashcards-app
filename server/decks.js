@@ -3,6 +3,7 @@ const { pool } = require('./db');
 const requireAuth = require('./requireAuth');
 
 const router = express.Router();
+const MAX_CARDS = 50;
 
 router.get('/decks', requireAuth, async (req, res) => {
   try {
@@ -128,8 +129,11 @@ router.post('/decks/:id/cards', requireAuth, async (req, res) => {
 
   const cards = req.body && req.body.cards;
 
-  if (!Array.isArray(cards) || cards.length === 0) {
-    return res.status(400).json({ error: 'Please send at least one card.' });
+  if (!Array.isArray(cards)) {
+    return res.status(400).json({ error: 'Please send a list of cards.' });
+  }
+  if (cards.length > MAX_CARDS) {
+    return res.status(400).json({ error: `A deck can have up to ${MAX_CARDS} cards.` });
   }
   const cleanCards = [];
   for (const card of cards) {
@@ -154,6 +158,7 @@ router.post('/decks/:id/cards', requireAuth, async (req, res) => {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query('SELECT id FROM decks WHERE id = $1 FOR UPDATE', [deckId]);
       await client.query('DELETE FROM cards WHERE deck_id = $1', [deckId]);
       for (const card of cleanCards) {
         await client.query(

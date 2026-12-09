@@ -4,12 +4,14 @@ import { useState } from 'react';
 import { callServer, saveToken } from '../serverApi.js';
 
 function SignupPage() {
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [error, setError] = useState('');
-    const navigate = useNavigate();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const navigate = useNavigate();
+  const emailText = email.trim().toLowerCase();
+  const emailLooksValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailText) && emailText.length <= 254;
 
-    async function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     setError('');
     try {
@@ -29,19 +31,22 @@ function SignupPage() {
         <Link to="/" className="auth-logo">LearnEasy</Link>
         <h1 className="auth-headline">Turn your notes into flashcards.</h1>
         <div className="sample-card">
-            <p className="card-label">QUESTION</p>
-            <p className="card-question">What does HTML stand for?</p>
-            <p className="card-label">ANSWER</p>
-            <p className="card-answer">HyperText Markup Language.</p>
-       </div>
+          <p className="card-label">QUESTION</p>
+          <p className="card-question">What does HTML stand for?</p>
+          <p className="card-label">ANSWER</p>
+          <p className="card-answer">HyperText Markup Language.</p>
+        </div>
       </div>
 
       <div className="auth-form-area">
-          <form className="auth-form" onSubmit={handleSubmit}>
+        <form className="auth-form" onSubmit={handleSubmit}>
           <h2 className="auth-title">Create your account</h2>
           <div className="auth-field">
             <label htmlFor="signup-email">Email</label>
             <input id="signup-email" type="email" placeholder="learneasy@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+            {emailText && (
+              <p className={emailLooksValid ? 'auth-ok' : 'auth-error'}>{emailLooksValid ? 'Email looks valid' : 'Email is not valid'}</p>
+            )}
           </div>
           <div className="auth-field">
             <label htmlFor="signup-password">Password</label>
@@ -54,12 +59,12 @@ function SignupPage() {
           </div>
           {error && <p className="auth-error">{error}</p>}
           <button type="submit" className="auth-button">Sign up</button>
-            <p className="auth-switch">
+          <p className="auth-switch">
             Already have an account? <Link to="/login">Log in</Link>
           </p>
         </form>
       </div>
-      
+
     </div>
   );
 }
