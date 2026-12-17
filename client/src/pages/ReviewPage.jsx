@@ -15,6 +15,7 @@ function ReviewPage() {
     const [isEditing, setIsEditing] = useState(false);
     const [editMessage, setEditMessage] = useState('');
     const [isSaving, setIsSaving] = useState(false);
+    const [cardBeforeEdit, setCardBeforeEdit] = useState(null);
 
     useEffect(() => {
         async function loadDeck() {
@@ -52,7 +53,21 @@ function ReviewPage() {
     function startEditing(event) {
         event.stopPropagation();
         setEditMessage('');
+        setCardBeforeEdit(cards[currentIndex]);
         setIsEditing(true);
+    }
+
+    function cancelEditing() {
+        setCards(
+            cards.map((card, index) => {
+                if (index === currentIndex) {
+                    return cardBeforeEdit;
+                }
+                return card;
+            })
+        );
+        setEditMessage('');
+        setIsEditing(false);
     }
 
     function handleCardChange(field, newValue) {
@@ -165,9 +180,14 @@ function ReviewPage() {
 
                     {editMessage && <p className="review-edit-message">{editMessage}</p>}
 
-                    <button type="button" onClick={finishEditing} disabled={isSaving}>
-                        {isSaving ? 'Saving...' : 'Save'}
-                    </button>
+                    <div className="review-edit-buttons">
+                        <button type="button" onClick={finishEditing} disabled={isSaving}>
+                            {isSaving ? 'Saving...' : 'Save'}
+                        </button>
+                        <button type="button" onClick={cancelEditing} disabled={isSaving}>
+                            Cancel
+                        </button>
+                    </div>
                 </div>
             </div>
         );
@@ -195,12 +215,18 @@ function ReviewPage() {
                     <div className="review-face review-front">
                         <p className="review-label">Question</p>
                         <h2>{currentCard.question}</h2>
-                        <p className="review-hint">Click the card to show the answer</p>
+                        <p className="review-hint">
+                        <span className="hint-click">Click</span>
+                        <span className="hint-tap">Tap</span> the card to show the answer
+                    </p>
                     </div>
                     <div className="review-face review-back">
                         <p className="review-label">Answer</p>
                         <p className="review-answer">{currentCard.answer}</p>
-                        <p className="review-hint">Click the card to flip it back</p>
+                        <p className="review-hint">
+                        <span className="hint-click">Click</span>
+                        <span className="hint-tap">Tap</span> the card to flip it back
+                    </p>
                     </div>
                 </div>
                 <button

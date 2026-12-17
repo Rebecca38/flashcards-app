@@ -14,6 +14,7 @@ The server runs on a free Render plan, so the first request after a period of no
 - Edit the questions and answers, add a card, or delete a card with the trash icon; changes save by themselves (a deck can have up to 50 cards)
 - Click "Start studying" to review a deck: click a card to flip it, move with the arrows (the page shows where you are, like 1 / 10), and fix a card with the pencil while you study
 - See a finished page after the last card, with Restart and Back to deck
+- See a "Still loading, thanks for your patience" message when the app is slow to answer
 - Use it on a laptop or a phone
 
 ## Tech used

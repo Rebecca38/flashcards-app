@@ -218,6 +218,22 @@
   align-self: flex-start;
 }
 
+.review-edit-buttons {
+  display: flex;
+  gap: 12px;
+}
+
+.review-edit-buttons button:last-child {
+  background: transparent;
+  color: var(--color-button);
+  box-shadow: inset 0 0 0 1px var(--color-button);
+}
+
+.review-edit-buttons button:last-child:hover {
+  background: var(--color-panel);
+  color: var(--color-button-hover);
+}
+
 .review-finished {
   display: flex;
   flex-direction: column;
@@ -297,5 +313,19 @@
   .review-answer {
     font-size: 18px;
     line-height: 1.45;
+  }
+}
+
+.hint-tap {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .hint-click {
+    display: none;
+  }
+
+  .hint-tap {
+    display: inline;
   }
 }
