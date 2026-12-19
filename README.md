@@ -4,6 +4,8 @@ Paste your study notes and the app turns them into flashcards using AI. You can 
 
 **Live demo:** https://flashcards-app-wheat.vercel.app
 
+**Walkthrough video:** https://drive.google.com/file/d/1JeMCKti66QEbcJi5xld9G8J3K6zmm_Rx/view?usp=sharing
+
 The server runs on a free Render plan, so the first request after a period of no use can take about a minute while the server wakes up.
 
 ## What you can do
