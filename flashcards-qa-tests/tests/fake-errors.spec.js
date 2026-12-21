@@ -1,20 +1,14 @@
 const { test, expect } = require('@playwright/test');
 const { fakeErrors, fakeGenerateError } = require('../fake-ai');
+const { signUpFakeUser } = require('../fake-user');
 
 test('each fake AI error shows its own message and a Try again button', async ({ page }) => {
-    const email = process.env.QA_EMAIL;
-    const password = process.env.QA_PASSWORD;
-    if (!email || !password) {
-        throw new Error('Set QA_EMAIL and QA_PASSWORD in the Terminal first.');
-    }
+    await signUpFakeUser(page, 'errors');
 
-    await page.goto('/login');
-    await page.getByLabel('Email').fill(email);
-    await page.getByLabel('Password').fill(password);
-    await page.getByRole('button', { name: 'Log in' }).click();
-    await expect(page.getByRole('heading', { name: 'Study decks' })).toBeVisible();
-
-    await page.getByText('QA empty deck').click();
+    const deckName = 'QA error deck ' + Date.now();
+    await page.getByLabel('New deck name').fill(deckName);
+    await page.getByRole('button', { name: 'Add deck' }).click();
+    await page.getByText(deckName).click();
     await page.locator('textarea').first().fill('GET reads data. POST creates data. 404 means not found.');
 
     for (const errorName of Object.keys(fakeErrors)) {
