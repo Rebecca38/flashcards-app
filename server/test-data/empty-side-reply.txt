@@ -1,0 +1,5 @@
+[
+  { "question": "What does GET do?", "answer": "GET reads data." },
+  { "question": "What does POST do?", "answer": "" },
+  { "question": "What does 404 mean?", "answer": "   " }
+]

@@ -2,6 +2,8 @@
 
 Paste your study notes and the app turns them into flashcards using AI. You can edit the cards, save them to a deck, and study them one by one.
 
+This repository has two parts: the app itself, and a QA aspect that tests it with manual tests and automated tests (unit tests and browser tests that use a fake AI). See [Testing](#testing).
+
 **Live demo:** https://flashcards-app-wheat.vercel.app
 
 **Walkthrough video:** https://drive.google.com/file/d/1JeMCKti66QEbcJi5xld9G8J3K6zmm_Rx/view?usp=sharing
@@ -26,6 +28,7 @@ The server runs on a free Render plan, so the first request after a period of no
 - Neon (Postgres) for the database
 - Google Gemini for the AI, with Groq as a backup
 - Email and password login with a token (JWT)
+- Testing: the Node.js test runner for unit tests and Playwright for browser tests
 
 ## How to run it on your computer
 
@@ -81,11 +84,28 @@ The website only needs one setting, `VITE_API_URL`, which is the address of the 
 
 Cards save by themselves when you generate, edit, add or delete a card. Each save stores all the cards of the deck in one step: either every card is saved or none. If a save fails, the old cards are kept, so no half-finished data is stored. A card with only a question or only an answer is not saved until both sides are filled in. A deck can have up to 50 cards.
 
-## How to run the tests
+## Testing
 
-The tests check the code that reads the AI reply (`parseCards`). They use saved sample replies in `server/test-data`, so they do not call the real AI and need no API key.
+The app is tested in two ways: by hand and with automated tests.
 
-You need Node.js 18 or newer.
+| Type | What it checks | Where it lives |
+| --- | --- | --- |
+| Manual tests | 12 test cases run by hand on the live site: sign up and log in, generate cards, edit cards, rename and delete decks, the offline message, studying a deck, the phone view, auto-save, the plus icons between cards, editing while studying, log out, and the AI error messages | [Test results sheet](https://docs.google.com/spreadsheets/d/1PS_uQZUTKqBvUrtOKMHLszcrX_PA1uyRXHtrMCT_OAE/edit?usp=sharing) |
+| Unit tests (automated) | The code that reads the AI reply, including empty, broken and incomplete replies | `server/parseCards.test.js` |
+| Browser tests (automated) | The Make flashcards page in a real Chrome window: fake AI cards show, and each AI error shows its own message and a "Try again" button | `flashcards-qa-tests/tests` |
+
+The test numbers (AT-01, TC-06 and so on) come from the QA test plan: AT numbers are automated tests and TC numbers are manual test cases.
+
+### Fake AI
+
+The automated tests never call the real AI. The real AI gives a different answer every time, and errors such as a timeout or a rate limit cannot be made to happen on demand. So the tests use fixed fake replies:
+
+- The unit tests read saved sample replies from `server/test-data`.
+- The browser tests use Playwright to answer the page's "Generate cards" request with a fixed list of cards, or with one of the three AI errors (timeout, rate limit, both AIs down). The code is in `flashcards-qa-tests/fake-ai.js`.
+
+### Run the unit tests
+
+They use saved sample replies in `server/test-data`, so they need no API key. You need Node.js 18 or newer.
 
 1. Install the server libraries (first time only):
 
@@ -100,9 +120,48 @@ npm install
 npm test
 ```
 
-You should see 5 passing tests:
-- a good reply gives clean cards
+You should see 8 passing tests:
+- AT-01: a good reply gives three clean cards in order
 - a reply with extra text around the cards still works
-- a reply with a card missing its answer is rejected
-- a reply with broken JSON is rejected
-- an empty reply is rejected
+- AT-04: a reply with a card missing its answer is rejected
+- AT-04: a reply with an empty answer and a spaces-only answer is rejected
+- AT-03: a reply with broken JSON is rejected
+- AT-03: a reply that stops in the middle of a card is rejected
+- AT-02: an empty reply is rejected
+- AT-02: a reply with only spaces and blank lines is rejected
+
+### Run the browser tests
+
+The browser tests use Playwright. They log in to the app on your computer with a test account, so the server and the website must be running (see "How to run it on your computer"). They never call the real AI.
+
+1. Install the tools (first time only):
+
+```
+cd flashcards-qa-tests
+npm install
+npx playwright install chromium
+```
+
+2. Give the tests your test account. Type these in the terminal. Do not save them in a file:
+
+Windows PowerShell:
+
+```
+$env:QA_EMAIL = "your test account email"
+$env:QA_PASSWORD = "your test account password"
+```
+
+Mac or Linux:
+
+```
+export QA_EMAIL="your test account email"
+export QA_PASSWORD="your test account password"
+```
+
+3. Run the tests. A Chrome window opens and you can watch:
+
+```
+npx playwright test
+```
+
+You should see 2 passing tests. The first test makes a new deck named "QA fake AI deck" on the test account; delete it afterwards from the page that lists all decks.

@@ -8,14 +8,14 @@ function readSample(fileName) {
   return fs.readFileSync(path.join(__dirname, 'test-data', fileName), 'utf8');
 }
 
-test('a good reply gives clean cards', () => {
+test('AT-01: a good reply gives three clean cards in order', () => {
   const cards = parseCards(readSample('good-reply.txt'));
 
-  assert.strictEqual(cards.length, 3);
-  assert.deepStrictEqual(cards[0], {
-    question: 'What does GET do?',
-    answer: 'GET reads data.',
-  });
+  assert.deepStrictEqual(cards, [
+    { question: 'What does GET do?', answer: 'GET reads data.' },
+    { question: 'What does POST do?', answer: 'POST creates data.' },
+    { question: 'What does 404 mean?', answer: '404 means not found.' },
+  ]);
 });
 
 test('a reply with extra text around the cards still works', () => {
@@ -25,23 +25,39 @@ test('a reply with extra text around the cards still works', () => {
   assert.strictEqual(cards[1].question, 'What does DELETE do?');
 });
 
-test('a reply with a card missing its answer is rejected', () => {
+test('AT-04: a reply with a card missing its answer is rejected', () => {
   assert.throws(
     () => parseCards(readSample('missing-field-reply.txt')),
     /missing its question or answer/
   );
 });
 
-test('a reply with broken JSON is rejected', () => {
+test('AT-04: a reply with an empty answer and a spaces-only answer is rejected', () => {
+  assert.throws(
+    () => parseCards(readSample('empty-side-reply.txt')),
+    /missing its question or answer/
+  );
+});
+
+test('AT-03: a reply with broken JSON is rejected', () => {
   assert.throws(
     () => parseCards(readSample('invalid-json-reply.txt')),
     /not valid JSON/
   );
 });
 
-test('an empty reply is rejected', () => {
+test('AT-03: a reply that stops in the middle of a card is rejected', () => {
+  const cutOff = '[ { "question": "What does GET do?", "answer": "GET reads data." }, { "question": "What does POST';
+  assert.throws(() => parseCards(cutOff), /did not contain a list of cards/);
+});
+
+test('AT-02: an empty reply is rejected', () => {
   assert.throws(
     () => parseCards(readSample('empty-reply.txt')),
     /was empty/
   );
+});
+
+test('AT-02: a reply with only spaces and blank lines is rejected', () => {
+  assert.throws(() => parseCards('   \n  \n   '), /was empty/);
 });
