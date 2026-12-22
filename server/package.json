@@ -4,6 +4,7 @@
   "main": "index.js",
   "scripts": {
     "test": "node --test",
+    "test:api": "node --test api-tests/routes.api.js",
     "start:test": "node --env-file=.env.test index.js"
   },
   "keywords": [],

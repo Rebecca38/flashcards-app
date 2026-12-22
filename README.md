@@ -92,6 +92,7 @@ The app is tested in two ways: by hand and with automated tests.
 | --- | --- | --- |
 | Manual tests | 12 test cases run by hand on the live site: sign up and log in, generate cards, edit cards, rename and delete decks, the offline message, studying a deck, the phone view, auto-save, the plus icons between cards, editing while studying, log out, and the AI error messages | [Test results sheet](https://docs.google.com/spreadsheets/d/1PS_uQZUTKqBvUrtOKMHLszcrX_PA1uyRXHtrMCT_OAE/edit?usp=sharing) |
 | Unit tests (automated) | The code that reads the AI reply, including empty, broken and incomplete replies | `server/parseCards.test.js` |
+| API tests (automated) | The server without a browser: signing up twice with the same email, a wrong password, a missing or changed token, and one user trying to open, change or delete another user's deck | `server/api-tests` |
 | Browser tests (automated) | The Make flashcards page in a real Chrome window: fake AI cards show, and each AI error shows its own message and a "Try again" button | `flashcards-qa-tests/tests` |
 
 The test numbers (AT-01, TC-06 and so on) come from the QA test plan: AT numbers are automated tests and TC numbers are manual test cases.
@@ -129,6 +130,47 @@ You should see 8 passing tests:
 - AT-03: a reply that stops in the middle of a card is rejected
 - AT-02: an empty reply is rejected
 - AT-02: a reply with only spaces and blank lines is rejected
+
+### Run the API tests
+
+The API tests call the running server without a browser. They make fake users, so they must run on a separate test copy of the database, never on your real data.
+
+1. In Neon, make a branch of your database for testing. Put its connection string in a new file named `server/.env.test`, as one line: `DATABASE_URL=` followed by the string. This file is never uploaded to GitHub.
+
+2. Start the server on the test copy:
+
+```
+cd server
+npm run start:test
+```
+
+3. Open a second terminal. Type a test password for the fake users (8 or more characters with a capital letter, a lowercase letter, a number and a symbol). Do not save it in a file:
+
+Windows PowerShell:
+
+```
+cd server
+$env:QA_PASSWORD = "a test password"
+npm run test:api
+```
+
+Mac or Linux:
+
+```
+cd server
+export QA_PASSWORD="a test password"
+npm run test:api
+```
+
+You should see 8 passing tests: a check that the server answers, a check that a fake user can sign up, AT-05, AT-06.1, AT-06.2, AT-07, AT-08.1 and AT-08.2. If the server is not running, the tests stop with a clear message.
+
+4. Delete the fake users from the test copy:
+
+```
+node cleanup-test-users.js
+```
+
+It deletes only users whose email starts with `qa-` and ends with `@example.test`, and only on the test copy.
 
 ### Run the browser tests
 
