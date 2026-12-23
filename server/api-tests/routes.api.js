@@ -210,3 +210,192 @@ test("AT-08.2: user B cannot change or delete user A's deck", async () => {
     assert.strictEqual(ownData.name, 'QA deck of user A');
     assert.strictEqual(ownData.cards.length, 1);
 });
+
+
+test('AT-17: a deck can hold 50 cards, and 51 cards are refused', async () => {
+    const user = await signUpFake('limit');
+    const token = await logInFake(user);
+    const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token };
+
+    const made = await fetch(BASE + '/decks', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ name: 'QA limit deck' }),
+    });
+    assert.strictEqual(made.status, 201);
+    const deck = await made.json();
+
+    const makeCards = (count) =>
+        Array.from({ length: count }, (_, i) => ({
+            question: 'Question ' + (i + 1) + '?',
+            answer: 'Answer ' + (i + 1),
+        }));
+
+    // 50 cards are saved.
+    const fifty = await fetch(BASE + '/decks/' + deck.id + '/cards', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ cards: makeCards(50) }),
+    });
+    assert.strictEqual(fifty.status, 201);
+    assert.strictEqual((await fifty.json()).saved, 50);
+
+    // 51 cards are refused with the limit message.
+    const fiftyOne = await fetch(BASE + '/decks/' + deck.id + '/cards', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ cards: makeCards(51) }),
+    });
+    assert.strictEqual(fiftyOne.status, 400);
+    assert.strictEqual((await fiftyOne.json()).error, 'A deck can have up to 50 cards.');
+
+    // The deck still has its 50 cards.
+    const own = await fetch(BASE + '/decks/' + deck.id, { headers });
+    assert.strictEqual(own.status, 200);
+    assert.strictEqual((await own.json()).cards.length, 50);
+});
+
+
+test('AT-18: a deck can be saved with no cards', async () => {
+    const user = await signUpFake('empty');
+    const token = await logInFake(user);
+    const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token };
+
+    const made = await fetch(BASE + '/decks', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ name: 'QA empty deck' }),
+    });
+    assert.strictEqual(made.status, 201);
+    const deck = await made.json();
+
+    // A new deck starts with no cards.
+    const before = await fetch(BASE + '/decks/' + deck.id, { headers });
+    assert.strictEqual((await before.json()).cards.length, 0);
+
+    // Save one card, then save an empty list: the deck is accepted and ends up empty.
+    const one = await fetch(BASE + '/decks/' + deck.id + '/cards', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ cards: [{ question: 'One card?', answer: 'Yes' }] }),
+    });
+    assert.strictEqual(one.status, 201);
+
+    const empty = await fetch(BASE + '/decks/' + deck.id + '/cards', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ cards: [] }),
+    });
+    assert.strictEqual(empty.status, 201);
+    assert.strictEqual((await empty.json()).saved, 0);
+
+    const after = await fetch(BASE + '/decks/' + deck.id, { headers });
+    assert.strictEqual(after.status, 200);
+    assert.strictEqual((await after.json()).cards.length, 0);
+});
+
+
+test('AT-19: a save with an empty or spaces-only card side is refused and changes nothing', async () => {
+    const user = await signUpFake('half');
+    const token = await logInFake(user);
+    const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token };
+
+    const made = await fetch(BASE + '/decks', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ name: 'QA half card deck' }),
+    });
+    assert.strictEqual(made.status, 201);
+    const deck = await made.json();
+
+    const save = (cards) =>
+        fetch(BASE + '/decks/' + deck.id + '/cards', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ cards }),
+        });
+
+    // Two good cards are saved.
+    const good = await save([
+        { question: 'First question?', answer: 'First answer' },
+        { question: 'Second question?', answer: 'Second answer' },
+    ]);
+    assert.strictEqual(good.status, 201);
+
+    // A card with an empty answer is refused.
+    const emptyAnswer = await save([
+        { question: 'First question?', answer: 'First answer' },
+        { question: 'Only a question?', answer: '' },
+    ]);
+    assert.strictEqual(emptyAnswer.status, 400);
+    assert.strictEqual((await emptyAnswer.json()).error, 'Every card needs a question and an answer.');
+
+    // A card with a spaces-only question is refused.
+    const spaces = await save([{ question: '   ', answer: 'Only an answer' }]);
+    assert.strictEqual(spaces.status, 400);
+    assert.strictEqual((await spaces.json()).error, 'Every card needs a question and an answer.');
+
+    // The deck still has its two good cards.
+    const own = await fetch(BASE + '/decks/' + deck.id, { headers });
+    const data = await own.json();
+    assert.strictEqual(data.cards.length, 2);
+    assert.strictEqual(data.cards[0].question, 'First question?');
+});
+
+
+test('AT-22: bad emails are refused and a normal email works', async () => {
+    const password = process.env.QA_PASSWORD;
+    assert.ok(password, 'Set QA_PASSWORD in the Terminal first.');
+
+    const badEmails = [
+        'no-at-sign.example.test',
+        'no-ending@example',
+        'has space@example.test',
+        '@example.test',
+        'short-ending@example.t',
+        '',
+        'a'.repeat(250) + '@example.test',
+    ];
+
+    for (const email of badEmails) {
+        const res = await fetch(BASE + '/signup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password }),
+        });
+        assert.strictEqual(res.status, 400, 'should be refused: ' + email.slice(0, 40));
+        assert.strictEqual((await res.json()).error, 'Please enter a valid email.');
+    }
+
+    // A normal email works.
+    const user = await signUpFake('normal');
+    assert.ok(user.email.endsWith('@example.test'));
+});
+
+test('AT-23: weak passwords are refused with the password rule message', async () => {
+    const lengthMessage = 'Password must be at least 8 characters.';
+    const partsMessage = 'Password needs a capital letter, a lowercase letter, a number and a symbol.';
+
+    const cases = [
+        ['', lengthMessage],
+        ['Short1!', lengthMessage],
+        ['nocapital1!', partsMessage],
+        ['NOLOWERCASE1!', partsMessage],
+        ['NoNumberHere!', partsMessage],
+        ['NoSymbol123', partsMessage],
+    ];
+
+    for (let i = 0; i < cases.length; i++) {
+        const [password, message] = cases[i];
+        const res = await fetch(BASE + '/signup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                email: 'qa-' + Date.now() + '-weak' + i + '@example.test',
+                password,
+            }),
+        });
+        assert.strictEqual(res.status, 400, 'should be refused: case ' + i);
+        assert.strictEqual((await res.json()).error, message);
+    }
+});
